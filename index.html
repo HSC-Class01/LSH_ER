@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>응급환자 전원 사유 분석 | 이시형</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f5;color:#192e31;font:16px/1.6 system-ui,sans-serif}main{max-width:940px;margin:auto;padding:50px 22px}header{border-bottom:3px solid #17685e;padding-bottom:22px}h1{font-size:clamp(28px,5vw,48px);line-height:1.2;margin:12px 0}h2{font-size:22px;margin-top:0}p{margin:8px 0}header p,footer{color:#435c60}section{background:white;padding:clamp(16px,4vw,32px);margin:24px 0;border:1px solid #d6e1de;border-radius:14px}label{display:inline-block;margin:0 18px 12px 0}select{padding:6px;font:inherit;color:inherit}table{width:100%;border-collapse:collapse}th,td{text-align:right;border-bottom:1px solid #d7e4e1;padding:8px 4px;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}td:last-child{width:32%}i{display:block;background:#15796b;height:7px;border-radius:4px}a{color:#146b61}footer{font-size:.92rem}
+</style><main><header><small>2024 NEDIS 통계연보 · 이시형</small><h1>응급환자는 왜 다른 병원으로 전원됐을까?</h1><p>환자 거주지 기준 전국 17개 시·도 · 센터급 이상 응급의료기관 181곳</p></header>
+<section><h2>지역별 전원 사유</h2><label>환자 거주지 <select id="region"></select></label><p id="summary"></p>
+<table><thead><tr><th>전원 사유</th><th>건수</th><th>지역 내 구성비</th></tr></thead><tbody id="composition"></tbody></table></section>
+<section><h2>같은 사유의 지역 간 비교</h2><label>전원 사유 <select id="reason"></select></label><p>해당 지역 전체 전원 중 선택한 사유의 비율이 높은 순입니다.</p><table><thead><tr><th>환자 거주지</th><th>건수</th><th>지역 내 구성비</th></tr></thead><tbody id="comparison"></tbody></table></section>
+<footer>전국 73,603건에는 거주지 미상 1,694건이 포함됩니다. 지역 간 비교에는 거주지를 확인한 사례를 사용했습니다. 출처는 2024 NEDIS 통계연보 인쇄면 252쪽입니다.<p><a href="data/transfers.csv" download>분석 데이터 CSV</a> · <a href="https://e-medis.nemc.or.kr/portal/bbs/COMPOSE/downloadAttachFile.do?bbsCd=STATS2&amp;fileSeq=262&amp;seq=196">통계연보 원문</a></p></footer></main>
+<script src="data/chart.js"></script><script>
+const byId = id => document.getElementById(id);
+const region = byId('region'), reason = byId('reason');
+records.forEach(([name], i) => region.add(new Option(name,i)));
+reasons.forEach((name,i) => reason.add(new Option(name,i)));
+reason.value = '3';
+function showRows(target, entries) {
+  const body = byId(target);
+  body.replaceChildren();
+  entries.sort((a,b) => b.share-a.share).forEach(({name,count,share}) => {
+    const row = body.insertRow();
+    row.insertCell().textContent = name;
+    row.insertCell().textContent = count.toLocaleString('ko-KR');
+    const cell = row.insertCell();
+    cell.textContent = share.toFixed(1)+'%';
+    const bar = document.createElement('i');
+    bar.style.width = share+'%';
+    cell.append(bar);
+  });
+}
+function showRegion() {
+  const [name,total,...counts] = records[Number(region.value)];
+  byId('summary').textContent = name+' 전원 '+total.toLocaleString('ko-KR')+'건 중 사유별 분포';
+  showRows('composition',reasons.map((name,i) => ({name,count:counts[i],share:100*counts[i]/total})));
+}
+function showComparison() {
+  const idx = Number(reason.value);
+  const regions = records.filter(([name]) => name!=='전국' && name!=='미상');
+  showRows('comparison',regions.map(([name,total,...counts]) => ({name,count:counts[idx],share:100*counts[idx]/total})));
+}
+region.onchange = showRegion;
+reason.onchange = showComparison;
+showRegion();
+showComparison();
+</script></html>
