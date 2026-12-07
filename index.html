@@ -1,45 +1,15 @@
 <!doctype html>
-<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>응급환자 전원 사유 분석 | 이시형</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f4f6f5;color:#192e31;font:16px/1.6 system-ui,sans-serif}main{max-width:940px;margin:auto;padding:50px 22px}header{border-bottom:3px solid #17685e;padding-bottom:22px}h1{font-size:clamp(28px,5vw,48px);line-height:1.2;margin:12px 0}h2{font-size:22px;margin-top:0}p{margin:8px 0}header p,footer{color:#435c60}section{background:white;padding:clamp(16px,4vw,32px);margin:24px 0;border:1px solid #d6e1de;border-radius:14px}label{display:inline-block;margin:0 18px 12px 0}select{padding:6px;font:inherit;color:inherit}table{width:100%;border-collapse:collapse}th,td{text-align:right;border-bottom:1px solid #d7e4e1;padding:8px 4px;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}td:last-child{width:32%}i{display:block;background:#15796b;height:7px;border-radius:4px}a{color:#146b61}footer{font-size:.92rem}
-</style><main><header><small>2024 NEDIS 통계연보 · 이시형</small><h1>응급환자는 왜 다른 병원으로 전원됐을까?</h1><p>환자 거주지 기준 전국 17개 시·도 · 센터급 이상 응급의료기관 181곳</p></header>
-<section><h2>지역별 전원 사유</h2><label>환자 거주지 <select id="region"></select></label><p id="summary"></p>
-<table><thead><tr><th>전원 사유</th><th>건수</th><th>지역 내 구성비</th></tr></thead><tbody id="composition"></tbody></table></section>
-<section><h2>같은 사유의 지역 간 비교</h2><label>전원 사유 <select id="reason"></select></label><p>해당 지역 전체 전원 중 선택한 사유의 비율이 높은 순입니다.</p><table><thead><tr><th>환자 거주지</th><th>건수</th><th>지역 내 구성비</th></tr></thead><tbody id="comparison"></tbody></table></section>
-<footer>전국 73,603건에는 거주지 미상 1,694건이 포함됩니다. 지역 간 비교에는 거주지를 확인한 사례를 사용했습니다. 출처는 2024 NEDIS 통계연보 인쇄면 252쪽입니다.<p><a href="data/transfers.csv" download>분석 데이터 CSV</a> · <a href="https://e-medis.nemc.or.kr/portal/bbs/COMPOSE/downloadAttachFile.do?bbsCd=STATS2&amp;fileSeq=262&amp;seq=196">통계연보 원문</a></p></footer></main>
-<script src="data/chart.js"></script><script>
-const byId = id => document.getElementById(id);
-const region = byId('region'), reason = byId('reason');
-records.forEach(([name], i) => region.add(new Option(name,i)));
-reasons.forEach((name,i) => reason.add(new Option(name,i)));
-reason.value = '3';
-function showRows(target, entries) {
-  const body = byId(target);
-  body.replaceChildren();
-  entries.sort((a,b) => b.share-a.share).forEach(({name,count,share}) => {
-    const row = body.insertRow();
-    row.insertCell().textContent = name;
-    row.insertCell().textContent = count.toLocaleString('ko-KR');
-    const cell = row.insertCell();
-    cell.textContent = share.toFixed(1)+'%';
-    const bar = document.createElement('i');
-    bar.style.width = share+'%';
-    cell.append(bar);
-  });
-}
-function showRegion() {
-  const [name,total,...counts] = records[Number(region.value)];
-  byId('summary').textContent = name+' 전원 '+total.toLocaleString('ko-KR')+'건 중 사유별 분포';
-  showRows('composition',reasons.map((name,i) => ({name,count:counts[i],share:100*counts[i]/total})));
-}
-function showComparison() {
-  const idx = Number(reason.value);
-  const regions = records.filter(([name]) => name!=='전국' && name!=='미상');
-  showRows('comparison',regions.map(([name,total,...counts]) => ({name,count:counts[idx],share:100*counts[idx]/total})));
-}
-region.onchange = showRegion;
-reason.onchange = showComparison;
-showRegion();
-showComparison();
-</script></html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>응급환자 전원 분석 | 이시형</title><link rel="stylesheet" href="dashboard.css"></head><body>
+<header><div class="wrap mast"><strong>응급의료 데이터 분석</strong><span>이시형 · 간호학과</span></div></header>
+<main class="wrap">
+<div class="hero"><div class="eyebrow">2024 &nbsp; / &nbsp; 국가응급진료정보망</div><h1>응급환자는 왜<br>다른 병원으로 전원됐을까?</h1><p>환자 거주지를 기준으로 전국 17개 시·도의 전원 사유를 비교합니다.</p></div>
+<div class="metrics"><article><small>전국 전원</small><strong>73,603<span>건</span></strong></article><article><small>가장 많은 사유 · 전문 응급의료 필요</small><strong>26.6<span>%</span></strong></article><article><small>집계 대상 · 센터급 이상</small><strong>181<span>개 기관</span></strong></article></div>
+<nav aria-label="분석 화면"><a href="#compare">그래프·표</a><a href="#map">지역 분포</a><a href="#sources">자료·해석</a></nav>
+<section id="compare"><div class="heading"><h2>전국과 지역 비교</h2><label>환자 거주지 <select id="region"></select></label></div>
+<p id="summary" aria-live="polite"></p><div class="legend"><b>선택 지역</b><b>전국</b></div><div id="bars"></div>
+<details><summary>사유별 건수와 전국 대비 차이</summary><div class="scroll"><table><thead><tr><th>사유</th><th>지역 건수</th><th>지역 비율</th><th>전국 비율</th><th>차이(%p)</th></tr></thead><tbody id="detail"></tbody></table></div></details></section>
+<section id="map" hidden><div class="heading"><h2>사유별 지역 분포</h2><label>전원 사유 <select id="reason"></select></label></div><p>타일은 시·도의 대략적인 위치를 나타냅니다. 색이 진할수록 해당 지역 전원 중 선택한 사유의 비율이 높습니다.</p><div class="geo"><div><div id="tiles"></div><div class="scale">0% <i></i> 100%</div></div><aside id="place" aria-live="polite"></aside></div>
+<h3>17개 시·도 비교</h3><div class="scroll"><table><thead><tr><th>거주지</th><th>사유별 건수</th><th>전원 소계</th><th>구성비 ↓</th></tr></thead><tbody id="ranking"></tbody></table></div></section>
+<section id="sources" hidden><h2>자료와 해석 기준</h2><dl><dt>분석 대상</dt><dd>2024년 NEDIS에 진료정보를 전송한 센터급 이상 응급의료기관 181곳의 전원 사례입니다. 진료 외 방문은 제외했습니다.</dd><dt>지역과 분모</dt><dd>각 시·도는 환자 거주지입니다. 구성비는 해당 사유 건수를 해당 지역의 전체 전원 건수로 나누어 계산했습니다. 전국에는 거주지 미상 1,694건이 포함됩니다.</dd><dt>해석 범위</dt><dd>거주지역별 차이에는 환자의 중증도와 이용 기관 구성이 영향을 줄 수 있습니다. 개별 병원의 수용 능력이나 전원 적절성을 평가하려면 추가 자료가 필요합니다.</dd></dl>
+<div class="links"><a href="https://e-medis.nemc.or.kr/portal/bbs/COMPOSE/downloadAttachFile.do?bbsCd=STATS2&amp;fileSeq=262&amp;seq=196">2024 NEDIS 통계연보 · 252쪽 ↗</a><a href="data/transfers.csv" download>분석 데이터 CSV ↓</a><a href="https://github.com/HSC-Class01/LSH_ER/blob/main/reports/analysis.md">분석 보고서 ↗</a><a href="https://github.com/HSC-Class01/LSH_ER/blob/main/sources.md">전체 출처 6개 ↗</a></div></section>
+<footer>국립중앙의료원 중앙응급의료센터 · 2024 NEDIS 통계연보</footer></main><script src="data/chart.js"></script><script src="dashboard.js"></script></body></html>
